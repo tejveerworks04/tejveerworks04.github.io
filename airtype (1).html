@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air Type</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm, precise, a little magical: typing with nothing in your hands
+   IDEA a keyboard drawn in light, played from the air
+   PICTURE the full keyboard with a glowing cursor ring that tightens when you pinch
+   COLOUR white or deep night ground, graphite keys, cobalt cursor, coral flash on a key press
+   TYPE DM Sans for the writing + DM Mono for keys
+   LAYOUT what you've typed on top, the camera as a window beside it, the keyboard filling the lower half */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1116);--ink:light-dark(#16181d,#eef0f4);--soft:light-dark(#6b7079,#9aa0ab);--key:light-dark(#eef0f3,#1c2029);--key2:light-dark(#e2e5ea,#262b36);--line:light-dark(#e4e7ec,#272c37);--cob:#3355ff;--cor:#ff5d4d;--glow:light-dark(rgba(51,85,255,.14),rgba(80,110,255,.25))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:12px max(3vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}
+.logo svg{width:30px;height:30px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--cob);border-color:var(--cob);color:#fff}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;gap:4px;background:var(--key);padding:4px;border-radius:999px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:999px;cursor:pointer;font-weight:600;color:var(--soft);min-height:36px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="top">
+  <div class="logo"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#3355ff" stroke-width="2.5"/><circle cx="15" cy="15" r="5" fill="#3355ff"/></svg>Air Type</div>
+  <div class="seg" role="group" aria-label="How to press a key"><button data-p="pinch" aria-pressed="true">Pinch to type</button><button data-p="hover" aria-pressed="false">Hover to type</button></div>
+  <div class="acts"><button class="btn pri" id="camB">Use my camera</button><button class="btn" id="flipB">Front camera</button><button class="btn" id="clrB">Clear</button></div>
+</header>
+
+<style>
+main{flex:1;display:grid;grid-template-rows:minmax(120px,1fr) auto;gap:12px;padding:0 max(3vw,16px) 16px;min-height:0}
+.out{position:relative;display:flex;gap:18px;min-height:0}
+.paper{flex:1;border-radius:22px;background:var(--key);padding:20px 24px;overflow:auto;font-size:clamp(24px,3.2vw,42px);line-height:1.25;font-weight:500;letter-spacing:-.01em;white-space:pre-wrap}
+.paper .ph{color:var(--soft)}
+.caret{display:inline-block;width:3px;height:1em;background:var(--cob);vertical-align:-.12em;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.cam{position:relative;flex:none;width:clamp(200px,24vw,320px);aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#0b0d12}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam.mirror video,.cam.mirror canvas{transform:scaleX(-1)}
+.chip{position:absolute;left:10px;bottom:8px;font:500 12px/1 "DM Mono",monospace;color:#fff;background:rgba(0,0,0,.55);padding:5px 9px;border-radius:999px;display:flex;align-items:center;gap:6px}
+.chip i{width:8px;height:8px;border-radius:50%;background:#9aa0ab}
+.chip.ok i{background:#2fbf71}.chip.pin i{background:var(--cor)}
+.guide{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:14px;background:rgba(11,13,18,.62);color:#fff;font-size:14px;line-height:1.35}
+.guide.on{display:flex}
+.guide svg{width:56px;height:56px}
+.msg{font-size:14px;color:var(--soft);margin:0 0 6px;min-height:1.5em}
+@media(max-width:720px){.out{flex-direction:column-reverse}.cam{width:46%;position:absolute;right:8px;top:8px;z-index:2}.paper{padding-right:50%}}
+</style>
+<main>
+  <div class="out">
+    <div class="paper" id="paper" aria-live="polite"></div>
+    <div class="cam mirror" id="cam"><video id="vid" playsinline muted></video><canvas id="hcv"></canvas>
+      <div class="guide" id="guide"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M20 50V26a3 3 0 0 1 6 0v-14a3 3 0 0 1 6 0v14V10a3 3 0 0 1 6 0v18v-12a3 3 0 0 1 6 0v22c0 8-5 12-12 12h-4c-6 0-10-3-13-8l-6-10a3 3 0 0 1 5-3l6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Show me your hand</b><span>Palm facing the camera, about 40–60 cm away, in good light.</span></div>
+      <span class="chip" id="chip"><i></i><span id="chipT">demo hand</span></span></div>
+  </div>
+
+  <style>
+  .kbw{position:relative;user-select:none;-webkit-user-select:none}
+  .sug{display:flex;gap:8px;height:54px;margin-bottom:8px}
+  .sug div{flex:1;display:grid;place-items:center;border-radius:14px;background:var(--key);font-weight:600;font-size:clamp(15px,1.6vw,20px);color:var(--soft);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 6px}
+  .sug div.has{color:var(--ink)}
+  .kb{display:grid;gap:8px}
+  .row{display:grid;gap:8px}
+  .k{display:grid;place-items:center;height:clamp(46px,8vh,76px);border-radius:14px;background:var(--key);font:500 clamp(16px,2vw,24px)/1 "DM Mono",monospace;transition:background .12s,transform .12s,color .12s}
+  .k.wide{font-size:clamp(13px,1.4vw,17px)}
+  .hov{background:var(--key2);box-shadow:inset 0 0 0 2px var(--cob)}
+  .hit{background:var(--cor)!important;color:#fff;transform:scale(.94)}
+  .cur{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid var(--cob);background:var(--glow);pointer-events:none;transition:width .12s,height .12s,margin .12s,background .12s;opacity:0}
+  .cur.on{opacity:1}
+  .cur.pinch{width:22px;height:22px;margin:-11px 0 0 -11px;background:var(--cob)}
+  .cur svg{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);transform:rotate(-90deg)}
+  .cur svg circle{fill:none;stroke:var(--cor);stroke-width:4;stroke-linecap:round}
+  </style>
+  <div>
+    <p class="msg" id="msg">Demo: watch a hand type, then tap “Use my camera” to try it yourself.</p>
+    <div class="kbw" id="kbw">
+      <div class="sug" id="sug"><div></div><div></div><div></div></div>
+      <div class="kb" id="kb"></div>
+      <div class="cur" id="cur"><svg viewBox="0 0 58 58" aria-hidden="true"><circle id="dwell" cx="29" cy="29" r="26" stroke-dasharray="163.4" stroke-dashoffset="163.4"/></svg></div>
+    </div>
+  </div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const WORDS=("the be to of and a in that have i it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us is are was were been has had did does said made went got hello hi hey thanks thank please sorry yes okay ok love life world home friend friends family school college class study book books read write writing note notes call message text phone app help need very much more many really today tomorrow yesterday morning night evening week month next last before again always never often sometimes here where why happy sad fun great nice cool awesome amazing beautiful best better big small little long short old young right left start stop open close name number place thing things man woman child children boy girl water food eat drink coffee tea chai lunch dinner breakfast money job business meeting team project idea plan game play music movie video photo picture camera hand hands air type typing keyboard word words letter letters gesture computer screen easy hard fast slow free busy ready done finished soon later wait coming going see seeing looking find found try trying keep put let bring show tell ask feel leave run walk talk speak listen learn teach live stay move change turn follow begin end win lose pay buy sell send meet build create design code test fix check share save delete clear same different important possible sure true real whole every each both few own such still though through between under around without during until since while once yet already almost enough quite maybe perhaps actually probably everyone someone anyone nobody everything something anything nothing city country india bhopal delhi mumbai birthday congratulations welcome goodbye bye miss namaste bhai kaise ho theek hai haan nahi accha chalo kya kab kahan").split(/\s+/);
+const seen=new Set();const DICT=WORDS.filter(w=>w&&!seen.has(w)&&seen.add(w));
+
+/* ---------- keyboard ---------- */
+const ROWS=[["q","w","e","r","t","y","u","i","o","p"],["a","s","d","f","g","h","j","k","l"],["z","x","c","v","b","n","m","⌫"],["space",",",".","↵"]];
+const kb=$("#kb");
+kb.innerHTML=ROWS.map((r,ri)=>`<div class="row" style="grid-template-columns:${ri===3?"6fr 1fr 1fr 2fr":ri===2?"repeat(7,1fr) 1.6fr":ri===1?"repeat(9,1fr)":"repeat(10,1fr)"};${ri===1?"padding:0 4.5%":ri===2?"padding:0 2% 0 6%":""}">${r.map(k=>`<div class="k${k.length>1||k==="⌫"||k==="↵"?" wide":""}" data-k="${k}">${k==="space"?"space":k==="↵"?"enter":k}</div>`).join("")}</div>`).join("");
+const kbw=$("#kbw"),cur=$("#cur"),dw=$("#dwell");
+let KEYS=[],SUG=[],W=0,H=0;
+const layout=()=>{const b=kbw.getBoundingClientRect();W=b.width;H=b.height;
+ KEYS=[...kb.querySelectorAll(".k")].map(el=>{const r=el.getBoundingClientRect();return{k:el.dataset.k,el,x:r.left-b.left,y:r.top-b.top,w:r.width,h:r.height,cx:r.left-b.left+r.width/2,cy:r.top-b.top+r.height/2}});
+ SUG=[...$("#sug").children].map((el,i)=>{const r=el.getBoundingClientRect();return{i,el,x:r.left-b.left,y:r.top-b.top,w:r.width,h:r.height,cx:r.left-b.left+r.width/2,cy:r.top-b.top+r.height/2}})};
+const ro=new ResizeObserver(layout);ro.observe(kbw);
+const keyAt=(x,y)=>KEYS.find(k=>x>=k.x-4&&x<=k.x+k.w+4&&y>=k.y-4&&y<=k.y+k.h+4);
+const sugAt=(x,y)=>SUG.find(s=>x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h);
+
+/* ---------- text + suggestions ---------- */
+let text="",sugs=[];
+const drawText=()=>{$("#paper").innerHTML=(text?esc(text):'<span class="ph">Start typing in the air…</span>')+'<span class="caret"></span>';const p=$("#paper");p.scrollTop=p.scrollHeight};
+const partial=()=>{const m=text.match(/([a-z]+)$/i);return m?m[1].toLowerCase():""};
+const setSugs=a=>{sugs=a.slice(0,3);SUG.forEach((s,i)=>{s.el.textContent=sugs[i]||"";s.el.classList.toggle("has",!!sugs[i])})};
+const prefixSugs=()=>{const p=partial();if(!p){setSugs([]);return}setSugs(DICT.filter(w=>w.startsWith(p)&&w!==p).slice(0,3))};
+const flash=el=>{el.classList.add("hit");setTimeout(()=>el.classList.remove("hit"),170)};
+let actx=null;const click=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type="triangle";o.frequency.value=1200;g.gain.setValueAtTime(.06,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.06);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.07)}catch(e){}};
+const press=k=>{if(k==="⌫")text=text.slice(0,-1);else if(k==="space")text+=" ";else if(k==="↵")text+="\n";else if(k===","||k===".")text=text.replace(/ $/,"")+k;else text+=k;drawText();prefixSugs()};
+const pickSug=i=>{const w=sugs[i];if(!w)return;text=text.replace(/[a-z]*$/i,"")+w+" ";setSugs([]);drawText()};
+
+/* ---------- engine: cursor + press ---------- */
+let how="pinch",pinched=false,hoverEl=null,dwellT=0,dwellEl=null,lastT=0,cool=0;
+const hit=(x,y)=>{const s=sugAt(x,y);if(s&&sugs[s.i])return{el:s.el,act:()=>pickSug(s.i)};const k=keyAt(x,y);if(k)return{el:k.el,act:()=>press(k.k)};return null};
+const update=(x,y,p)=>{x=Math.max(0,Math.min(W,x));y=Math.max(0,Math.min(H,y));const now=performance.now(),dt=lastT?now-lastT:16;lastT=now;
+ cur.style.transform=`translate(${x}px,${y}px)`;cur.classList.add("on");
+ const h=hit(x,y),el=h?h.el:null;if(el!==hoverEl){if(hoverEl)hoverEl.classList.remove("hov");hoverEl=el;if(el)el.classList.add("hov")}
+ if(how==="pinch"){cur.classList.toggle("pinch",p);dw.style.strokeDashoffset=163.4;
+  if(p&&!pinched){pinched=true;if(h){flash(h.el);click();h.act()}}else if(!p)pinched=false}
+ else{cur.classList.remove("pinch");
+  if(el&&el===dwellEl&&cool<=0){dwellT+=dt;const f=Math.min(1,dwellT/750);dw.style.strokeDashoffset=163.4*(1-f);if(f>=1){flash(el);click();h.act();dwellT=0;cool=650}}
+  else{if(el!==dwellEl){dwellEl=el;dwellT=0}if(cool>0)cool-=dt;dw.style.strokeDashoffset=163.4}}};
+
+/* ---------- demo ---------- */
+const hcv=$("#hcv"),hctx=hcv.getContext("2d");
+const drawDemoHand=(pinchAmt,nx,ny)=>{const w=hcv.width=320,h=hcv.height=240;hctx.fillStyle="#0b0d12";hctx.fillRect(0,0,w,h);
+ hctx.save();hctx.translate(w*nx,h*ny+40);
+ const L=(a,b)=>{hctx.beginPath();hctx.moveTo(...a);hctx.lineTo(...b);hctx.stroke()};
+ const wr=[0,50],t1=[-18,36],t2=[-30,22],tipT=[-38+pinchAmt*24,-8-pinchAmt*22],i1=[-14,0],i2=[-16,-24+pinchAmt*12],iT=[-18,-46+pinchAmt*20];
+ hctx.strokeStyle="#e9edf5";hctx.lineWidth=4;hctx.lineCap="round";
+ L(wr,t1);L(t1,t2);L(t2,tipT);L(wr,i1);L(i1,i2);L(i2,iT);L(i1,[0,-4]);L([0,-4],[13,0]);L([13,0],[24,8]);L(wr,[24,8]);L([0,-4],[2,-24]);L([13,0],[15,-18]);L([24,8],[27,-6]);
+ hctx.fillStyle="#3355ff";for(const p of [tipT,iT]){hctx.beginPath();hctx.arc(p[0],p[1],6,0,7);hctx.fill()}
+ hctx.restore()};
+let demoOn=true,seq=[],si=0,st=0,last=0,dP=0,raf=0;
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const kc=k=>{const K=KEYS.find(x=>x.k===k);return K?{x:K.cx,y:K.cy}:{x:W/2,y:H/2}};
+const buildSeq=()=>{seq=[];let pos={x:W*.5,y:H*.45};const tap=to=>{seq.push({from:pos,to,dur:420,p:0},{from:to,to,dur:130,p:1},{from:to,to,dur:120,p:0});pos=to};
+ for(const c of "hel")tap(kc(c));tap({x:SUG[0].cx,y:SUG[0].cy});for(const c of "how are you")tap(kc(c===" "?"space":c));
+ seq.push({from:pos,to:{x:W*.5,y:H*.45},dur:600,p:0},{from:{x:W*.5,y:H*.45},to:{x:W*.5,y:H*.45},dur:2200,p:0})};
+const demoLoop=t=>{if(!demoOn)return;const dt=last?t-last:16;last=t;if(!seq.length){layout();buildSeq()}
+ let s=seq[si];st+=dt;if(st>=s.dur){st=0;si++;if(si>=seq.length){si=0;text="";setSugs([]);drawText();buildSeq()}s=seq[si]}
+ const f=ease(Math.min(1,st/s.dur)),x=s.from.x+(s.to.x-s.from.x)*f,y=s.from.y+(s.to.y-s.from.y)*f;
+ dP+=((s.p?1:0)-dP)*.35;const was=how;how="pinch";update(x,y,s.p===1);how=was;drawDemoHand(dP,x/W*.6+.2,y/H*.5+.2);raf=requestAnimationFrame(demoLoop)};
+const startDemo=()=>{demoOn=true;$("#cam").classList.remove("mirror");$("#guide").classList.remove("on");chip("demo hand","");text="";setSugs([]);drawText();seq=[];si=0;st=0;last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(demoLoop)};
+const stopDemo=()=>{demoOn=false;cancelAnimationFrame(raf)};
+const msg=t=>$("#msg").textContent=t;
+const chip=(t,c)=>{$("#chipT").textContent=t;$("#chip").className="chip "+(c||"")};
+
+/* ---------- real camera + MediaPipe Hands ---------- */
+const MP="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/";
+let hands=null,stream=null,camOn=false,back=false,busy=false,sx=null,sy=null,pinchState=false,lastSeen=0,vw=640,vh=480;
+const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.crossOrigin="anonymous";s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+const HB=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const onResults=r=>{const lm=r.multiHandLandmarks&&r.multiHandLandmarks[0];
+ if(hcv.width!==vw||hcv.height!==vh){hcv.width=vw;hcv.height=vh}hctx.clearRect(0,0,vw,vh);
+ if(!lm){if(performance.now()-lastSeen>1500){$("#guide").classList.add("on");chip("looking for your hand","");cur.classList.remove("on")}if(pinchState){pinchState=false;update(sx||0,sy||0,false)}return}
+ lastSeen=performance.now();$("#guide").classList.remove("on");
+ const P=i=>[lm[i].x*vw,lm[i].y*vh];
+ hctx.strokeStyle="#e9edf5";hctx.lineWidth=Math.max(2,vw/200);hctx.lineCap="round";for(const [a,b] of HB){hctx.beginPath();hctx.moveTo(...P(a));hctx.lineTo(...P(b));hctx.stroke()}
+ hctx.fillStyle="#3355ff";for(const i of [4,8]){hctx.beginPath();hctx.arc(...P(i),Math.max(5,vw/90),0,7);hctx.fill()}
+ const d=(a,b)=>Math.hypot(P(a)[0]-P(b)[0],P(a)[1]-P(b)[1]);const size=d(0,9)||1,pd=d(4,8)/size;
+ if(!pinchState&&pd<.32)pinchState=true;else if(pinchState&&pd>.5)pinchState=false;
+ const ix=back?lm[8].x:1-lm[8].x,iy=lm[8].y;
+ const tx=(ix-.2)/.6*W,ty=(iy-.2)/.55*H,a=pinchState?.3:.5;sx=sx==null?tx:sx+(tx-sx)*a;sy=sy==null?ty:sy+(ty-sy)*a;
+ update(sx,sy,pinchState);chip(pinchState?"pinch":"hand found",pinchState?"pin":"ok")};
+const loop=async()=>{if(!camOn)return;const v=$("#vid");if(v.readyState>=2&&!busy){busy=true;vw=v.videoWidth;vh=v.videoHeight;try{await hands.send({image:v})}catch(e){}busy=false}requestAnimationFrame(loop)};
+const openCam=async()=>{if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:back?"environment":"user",width:{ideal:960},height:{ideal:720}},audio:false});
+ const v=$("#vid");v.srcObject=stream;await v.play();$("#cam").classList.toggle("mirror",!back)};
+const startCam=async()=>{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg("The camera can't run inside this preview. Open Air Type from its own link to use your hand.");return}
+ try{stopDemo();msg("Starting camera and hand AI… (the first time takes a few seconds)");chip("starting…","");
+  await openCam();
+  if(!hands){await loadScript(MP+"hands.js");hands=new window.Hands({locateFile:f=>MP+f});hands.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:.5,minTrackingConfidence:.5});hands.onResults(onResults);await hands.initialize()}
+  camOn=true;lastSeen=performance.now();text="";setSugs([]);drawText();layout();$("#camB").textContent="Stop camera";
+  msg(how==="pinch"?"Point with your index finger. Pinch thumb and finger together to press a key.":"Point with your index finger and hold still on a key for a moment to press it.");loop()}
+ catch(e){camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}msg(e&&e.name==="NotAllowedError"?"Camera permission was blocked. Allow it in your browser settings, then try again.":"The camera can't run inside this preview. Open Air Type from its own link to use your hand.");startDemo()}};
+const stopCam=()=>{camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#camB").textContent="Use my camera";startDemo();msg("Demo: watch a hand type, then tap “Use my camera” to try it yourself.")};
+$("#camB").onclick=()=>camOn?stopCam():startCam();
+$("#flipB").onclick=async()=>{back=!back;$("#flipB").textContent=back?"Back camera":"Front camera";if(camOn){try{await openCam()}catch(e){msg("Couldn't switch camera on this device.")}}};
+$("#clrB").onclick=()=>{text="";setSugs([]);drawText()};
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{how=b.dataset.p;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));if(camOn)msg(how==="pinch"?"Pinch thumb and finger together to press a key.":"Hold your fingertip still on a key for a moment to press it.")});
+window.__AT={get text(){return text},stopDemo,update,kc};
+drawText();layout();startDemo();
+}
+</script>
+</body>
+</html>
