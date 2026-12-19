@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air Type</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm, precise, a little magical: typing with nothing in your hands
+   IDEA a keyboard drawn in light, played from the air; the swipe leaves a trail like a sparkler photo
+   PICTURE the full keyboard with a glowing cursor ring that tightens when you pinch, and a cobalt trail when you swipe
+   COLOUR white or deep night ground, graphite keys, cobalt cursor and trail, coral flash on a key press
+   TYPE DM Sans for the writing + DM Mono for keys
+   LAYOUT what you've typed on top, the camera as a small window in the corner, the keyboard filling the lower half */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1116);--ink:light-dark(#16181d,#eef0f4);--soft:light-dark(#6b7079,#9aa0ab);--key:light-dark(#eef0f3,#1c2029);--key2:light-dark(#e2e5ea,#262b36);--line:light-dark(#e4e7ec,#272c37);--cob:#3355ff;--cor:#ff5d4d;--glow:light-dark(rgba(51,85,255,.14),rgba(80,110,255,.25))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:12px max(3vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}
+.logo svg{width:30px;height:30px}
+.seg{display:flex;gap:4px;background:var(--key);padding:4px;border-radius:999px}
+.seg button{border:0;background:none;padding:8px 16px;border-radius:999px;cursor:pointer;font-weight:600;color:var(--soft);min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--cob);border-color:var(--cob);color:#fff}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header class="top">
+  <div class="logo"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#3355ff" stroke-width="2.5"/><circle cx="15" cy="15" r="5" fill="#3355ff"/></svg>Air Type</div>
+  <div class="seg" role="group" aria-label="Typing mode"><button data-m="key" aria-pressed="true">Air keyboard</button><button data-m="swipe" aria-pressed="false">Air swipe</button></div>
+  <div class="acts"><button class="btn pri" id="camB">Use my camera</button><button class="btn" id="demoB" aria-pressed="true">Demo</button><button class="btn" id="clrB">Clear</button></div>
+</header>
+
+<style>
+main{flex:1;display:grid;grid-template-rows:minmax(110px,1fr) auto;gap:12px;padding:0 max(3vw,16px) 16px;min-height:0}
+.out{position:relative;display:flex;gap:18px;min-height:0}
+.paper{flex:1;border-radius:22px;background:var(--key);padding:20px 24px;overflow:auto;font-size:clamp(24px,3.2vw,42px);line-height:1.25;font-weight:500;letter-spacing:-.01em}
+.paper .ph{color:var(--soft)}
+.caret{display:inline-block;width:3px;height:1em;background:var(--cob);vertical-align:-.12em;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.cam{position:relative;flex:none;width:clamp(180px,22vw,300px);aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#0b0d12}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam span{position:absolute;left:10px;bottom:8px;font:500 12px/1 "DM Mono",monospace;color:#c9cfdb;background:rgba(0,0,0,.45);padding:4px 8px;border-radius:999px}
+.help{position:absolute;right:12px;top:12px;max-width:260px;font-size:13px;color:var(--soft);text-align:right}
+.msg{font-size:14px;color:var(--soft);margin:0;min-height:1.5em}
+@media(max-width:720px){.out{flex-direction:column-reverse}.cam{width:42%;position:absolute;right:8px;top:8px;z-index:2}.paper{padding-right:46%}}
+</style>
+<main>
+  <div class="out">
+    <div class="paper" id="paper" aria-live="polite"></div>
+    <div class="cam" id="cam"><video id="vid" playsinline muted></video><canvas id="hcv"></canvas><span id="camL">demo hand</span></div>
+  </div>
+
+  <style>
+  .kbw{position:relative;user-select:none;-webkit-user-select:none}
+  .sug{display:flex;gap:8px;height:54px;margin-bottom:8px}
+  .sug div{flex:1;display:grid;place-items:center;border-radius:14px;background:var(--key);font-weight:600;font-size:clamp(15px,1.6vw,20px);color:var(--soft);transition:background .15s,color .15s;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 6px}
+  .sug div.has{color:var(--ink)}
+  .kb{display:grid;gap:8px}
+  .row{display:grid;gap:8px}
+  .k{display:grid;place-items:center;height:clamp(46px,8vh,76px);border-radius:14px;background:var(--key);font:500 clamp(16px,2vw,24px)/1 "DM Mono",monospace;text-transform:lowercase;transition:background .12s,transform .12s,color .12s}
+  .k.wide{font-size:clamp(13px,1.4vw,17px)}
+  .hov{background:var(--key2);box-shadow:inset 0 0 0 2px var(--cob)}
+  .hit{background:var(--cor)!important;color:#fff;transform:scale(.94)}
+  .ov{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+  .cur{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--cob);background:var(--glow);pointer-events:none;transition:width .12s,height .12s,margin .12s,background .12s;opacity:0}
+  .cur.on{opacity:1}
+  .cur.pinch{width:22px;height:22px;margin:-11px 0 0 -11px;background:var(--cob)}
+  </style>
+  <div>
+    <p class="msg" id="msg">Demo: watch a hand type, then try it yourself with your camera.</p>
+    <div class="kbw" id="kbw">
+      <div class="sug" id="sug"><div></div><div></div><div></div></div>
+      <div class="kb" id="kb"></div>
+      <canvas class="ov" id="ov"></canvas>
+      <div class="cur" id="cur"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* common English words, most frequent first */
+const WORDS=("the be to of and a in that have i it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us is are was were been has had did does said made went got hello hi hey thanks thank please sorry yes okay ok love life world home friend family school college class study book books read write writing note notes call message text phone app help need very much more many really today tomorrow yesterday morning night evening week month next last before after again always never often sometimes here there where why how what when which who whom whose happy sad fun great nice cool awesome amazing beautiful best better big small little long short old young right left start stop open close name number place thing things man woman child children boy girl water food eat drink coffee tea chai lunch dinner breakfast money work job business meeting team project idea plan game play music movie video photo picture camera hand hands air type typing keyboard word words letter letters write gesture gestures computer screen easy hard fast slow free busy ready done finished soon later wait come coming going go went see seeing look looking find found try trying keep put let bring show tell ask feel leave run walk talk speak listen learn teach live stay move change turn follow begin end win lose pay buy sell send receive meet reach build create design code test fix check share save delete clear same different important possible sure true real whole every each both few own such only still even though through between under around without within during against toward until since while once yet also already almost enough quite rather maybe perhaps actually probably everyone someone anyone nobody everything something anything nothing everywhere somewhere city country india bhopal delhi mumbai happy birthday congratulations welcome goodbye bye see you later miss you good morning night namaste bhai kaise ho theek hai haan nahi accha chalo kya kab kahan").split(/\s+/);
+const seen=new Set();const DICT=WORDS.filter(w=>w&&!seen.has(w)&&seen.add(w));
+const RANK=new Map(DICT.map((w,i)=>[w,i]));
+
+/* ---------- keyboard ---------- */
+const ROWS=[["q","w","e","r","t","y","u","i","o","p"],["a","s","d","f","g","h","j","k","l"],["z","x","c","v","b","n","m","⌫"],["space",",",".","↵"]];
+const kb=$("#kb");
+kb.innerHTML=ROWS.map((r,ri)=>`<div class="row" style="grid-template-columns:${ri===3?"6fr 1fr 1fr 2fr":ri===2?"repeat(7,1fr) 1.6fr":ri===1?"repeat(9,1fr)":"repeat(10,1fr)"};${ri===1?"padding:0 4.5%":ri===2?"padding:0 2% 0 6%":""}">${r.map(k=>`<div class="k${k.length>1||k==="⌫"||k==="↵"?" wide":""}" data-k="${k}">${k==="space"?"space":k==="↵"?"enter":k}</div>`).join("")}</div>`).join("");
+const kbw=$("#kbw"),ov=$("#ov"),octx=ov.getContext("2d"),cur=$("#cur");
+let KEYS=[],SUG=[],W=0,H=0,kw=40;
+const layout=()=>{const b=kbw.getBoundingClientRect();W=b.width;H=b.height;ov.width=W*devicePixelRatio;ov.height=H*devicePixelRatio;octx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ KEYS=[...kb.querySelectorAll(".k")].map(el=>{const r=el.getBoundingClientRect();return{k:el.dataset.k,el,x:r.left-b.left,y:r.top-b.top,w:r.width,h:r.height,cx:r.left-b.left+r.width/2,cy:r.top-b.top+r.height/2}});
+ SUG=[...$("#sug").children].map((el,i)=>{const r=el.getBoundingClientRect();return{i,el,x:r.left-b.left,y:r.top-b.top,w:r.width,h:r.height}});
+ kw=KEYS[0]?KEYS[0].w:40};
+const ro=new ResizeObserver(layout);ro.observe(kbw);
+const keyAt=(x,y)=>KEYS.find(k=>x>=k.x-3&&x<=k.x+k.w+3&&y>=k.y-3&&y<=k.y+k.h+3);
+const sugAt=(x,y)=>SUG.find(s=>x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h);
+const letterKey=c=>KEYS.find(k=>k.k===c);
+
+/* ---------- text + suggestions ---------- */
+let text="",sugs=[],lastSwipe=null;
+const drawText=()=>{$("#paper").innerHTML=(text?esc(text):'<span class="ph">Start typing in the air…</span>')+'<span class="caret"></span>';const p=$("#paper");p.scrollTop=p.scrollHeight};
+const partial=()=>{const m=text.match(/([a-z]+)$/i);return m?m[1].toLowerCase():""};
+const setSugs=a=>{sugs=a.slice(0,3);SUG.forEach((s,i)=>{s.el.textContent=sugs[i]||"";s.el.classList.toggle("has",!!sugs[i])})};
+const prefixSugs=()=>{const p=partial();if(!p){setSugs([]);return}setSugs(DICT.filter(w=>w.startsWith(p)&&w!==p).slice(0,3))};
+const flash=el=>{el.classList.add("hit");setTimeout(()=>el.classList.remove("hit"),160)};
+let actx=null;const click=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type="triangle";o.frequency.value=1200;g.gain.setValueAtTime(.06,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.06);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.07)}catch(e){}};
+const press=k=>{if(k==="⌫")text=text.slice(0,-1);else if(k==="space")text+=" ";else if(k==="↵")text+="\n";else if(k===","||k===".")text=text.replace(/ $/,"")+k;else text+=k;lastSwipe=null;drawText();prefixSugs()};
+const pickSug=i=>{const w=sugs[i];if(!w)return;
+ if(lastSwipe){text=text.slice(0,lastSwipe.at)+w+" ";lastSwipe={at:lastSwipe.at,cands:lastSwipe.cands};setSugs(lastSwipe.cands.filter(x=>x!==w))}
+ else{text=text.replace(/[a-z]*$/i,"")+w+" ";setSugs([])}drawText()};
+
+/* ---------- swipe decoding ---------- */
+const resample=(pts,n)=>{if(pts.length<2)return Array(n).fill(pts[0]);const d=[0];for(let i=1;i<pts.length;i++)d.push(d[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));const L=d[d.length-1]||1,out=[];let j=0;for(let i=0;i<n;i++){const t=L*i/(n-1);while(j<d.length-2&&d[j+1]<t)j++;const seg=d[j+1]-d[j]||1,f=(t-d[j])/seg;out.push({x:pts[j].x+(pts[j+1].x-pts[j].x)*f,y:pts[j].y+(pts[j+1].y-pts[j].y)*f})}return out};
+const ideal=w=>{const p=[];let last=null;for(const c of w){const k=letterKey(c);if(!k)return null;if(c!==last)p.push({x:k.cx,y:k.cy});last=c}if(p.length===1)p.push({...p[0]});return p};
+const decode=path=>{const N=36,u=resample(path,N),s=u[0],e=u[N-1];const res=[];
+ for(const w of DICT){if(w.length<2&&w!=="i"&&w!=="a")continue;const id=ideal(w);if(!id)continue;
+  const f=id[0],l=id[id.length-1];if(Math.hypot(f.x-s.x,f.y-s.y)>kw*1.6||Math.hypot(l.x-e.x,l.y-e.y)>kw*1.6)continue;
+  const v=resample(id,N);let d=0;for(let i=0;i<N;i++)d+=Math.hypot(u[i].x-v[i].x,u[i].y-v[i].y);d/=N*kw;
+  res.push({w,sc:d+.035*Math.log(2+RANK.get(w))})}
+ return res.sort((a,b)=>a.sc-b.sc).slice(0,4).map(r=>r.w)};
+
+/* ---------- the engine: cursor + pinch in keyboard space ---------- */
+let mode="key",pinched=false,path=[],hover=null,trailFade=0;
+const update=(x,y,p)=>{x=Math.max(0,Math.min(W,x));y=Math.max(0,Math.min(H,y));
+ cur.style.transform=`translate(${x}px,${y}px)`;cur.classList.add("on");cur.classList.toggle("pinch",p);
+ const k=keyAt(x,y),sg=sugAt(x,y);const hv=k?k.el:sg&&sugs[sg.i]?sg.el:null;if(hv!==hover){if(hover)hover.classList.remove("hov");hover=hv;if(hover)hover.classList.add("hov")}
+ if(p&&!pinched){pinched=true;
+  if(sg&&sugs[sg.i]){flash(sg.el);click();pickSug(sg.i);path=null}
+  else if(mode==="key"){if(k){flash(k.el);click();press(k.k)}path=null}
+  else path=[{x,y}]}
+ else if(p&&pinched&&path){const l=path[path.length-1];if(Math.hypot(x-l.x,y-l.y)>3)path.push({x,y})}
+ else if(!p&&pinched){pinched=false;
+  if(path&&mode==="swipe"){let L=0;for(let i=1;i<path.length;i++)L+=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y);
+   if(L<kw*.6){const k0=keyAt(path[0].x,path[0].y);if(k0){flash(k0.el);click();press(k0.k)}}
+   else{const c=decode(path);if(c.length){if(/[a-z]$/i.test(text))text+=" ";const at=text.length;text+=c[0]+" ";lastSwipe={at,cands:c};setSugs(c.slice(1));drawText();click()}}
+   trailFade=1}path=null}
+ drawTrail()};
+const drawTrail=()=>{octx.clearRect(0,0,W,H);const pts=path||lastPath;if(!pts||pts.length<2)return;octx.lineCap="round";octx.lineJoin="round";
+ octx.strokeStyle=`rgba(51,85,255,${path?.85:.85*trailFade})`;octx.lineWidth=10;octx.beginPath();octx.moveTo(pts[0].x,pts[0].y);for(const p of pts)octx.lineTo(p.x,p.y);octx.stroke()};
+let lastPath=null;
+const origUpdate=update;
+const upd=(x,y,p)=>{if(path&&path.length)lastPath=path;origUpdate(x,y,p);if(!path&&trailFade>0){trailFade=Math.max(0,trailFade-.04);drawTrail()}};
+
+/* ---------- demo hand ---------- */
+const hcv=$("#hcv"),hctx=hcv.getContext("2d");
+const drawHandIcon=(pinchAmt,nx,ny)=>{const w=hcv.width=320,h=hcv.height=240;hctx.fillStyle="#0b0d12";hctx.fillRect(0,0,w,h);
+ const cx=w*(1-nx),cy=h*ny;hctx.save();hctx.translate(cx,cy+40);hctx.scale(-1,1);
+ const P=(x,y)=>[x,y];const wr=P(0,50),pts={0:wr,5:P(-14,0),9:P(0,-4),13:P(13,0),17:P(24,8),1:P(-18,36),2:P(-30,22),3:P(-36,6)};
+ const tipT=[-38+pinchAmt*28,-8-pinchAmt*20],iT=[-18+pinchAmt*0,-46+pinchAmt*20];
+ hctx.strokeStyle="#e9edf5";hctx.lineWidth=4;hctx.lineCap="round";
+ const L=(a,b)=>{hctx.beginPath();hctx.moveTo(...a);hctx.lineTo(...b);hctx.stroke()};
+ L(wr,pts[1]);L(pts[1],pts[2]);L(pts[2],tipT);L(wr,pts[5]);L(pts[5],[-16,-24+pinchAmt*12]);L([-16,-24+pinchAmt*12],iT);L(pts[5],pts[9]);L(pts[9],pts[13]);L(pts[13],pts[17]);L(wr,pts[17]);
+ L(pts[9],[2,-20]);L([2,-20],[4,-12]);L(pts[13],[14,-14]);L([14,-14],[15,-6]);L(pts[17],[26,-4]);L([26,-4],[26,2]);
+ hctx.fillStyle="#3355ff";for(const p of [tipT,iT]){hctx.beginPath();hctx.arc(p[0],p[1],6,0,7);hctx.fill()}
+ if(pinchAmt>.8){hctx.strokeStyle="#ff5d4d";hctx.lineWidth=3;hctx.beginPath();hctx.arc((tipT[0]+iT[0])/2,(tipT[1]+iT[1])/2,14,0,7);hctx.stroke()}
+ hctx.restore()};
+const demoScript=()=>{const words=mode==="key"?["hello"," ","world"]:["hello","world","nice","to","meet","you"];const steps=[];
+ if(mode==="key"){for(const c of "hi, nice to meet you"){const k=c===" "?"space":c;steps.push({t:"tap",k})}}
+ else for(const w of words)steps.push({t:"swipe",w});return steps};
+let demoOn=true,dStep=0,dQ=[],dPos={x:0,y:0},dPinch=0,dTimer=0,dPhase=null,raf=0,dWait=0;
+const keyC=k=>{const K=KEYS.find(x=>x.k===k);return K?{x:K.cx,y:K.cy}:{x:W/2,y:H/2}};
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+let seq=[];
+const buildSeq=()=>{seq=[];const steps=demoScript();let pos={x:W*.5,y:H*.4};
+ for(const s of steps){if(s.t==="tap"){const to=keyC(s.k);seq.push({from:pos,to,dur:430,p:0},{from:to,to,dur:120,p:1},{from:to,to,dur:120,p:0});pos=to}
+  else{const pts=[...s.w].map(c=>keyC(c)).filter((p,i,a)=>!i||p.x!==a[i-1].x||p.y!==a[i-1].y);seq.push({from:pos,to:pts[0],dur:520,p:0},{from:pts[0],to:pts[0],dur:110,p:1});
+   for(let i=1;i<pts.length;i++)seq.push({from:pts[i-1],to:pts[i],dur:300,p:1});if(pts.length===1)seq.push({from:pts[0],to:{x:pts[0].x+kw*.8,y:pts[0].y},dur:240,p:1});
+   seq.push({from:pts[pts.length-1],to:pts[pts.length-1],dur:200,p:0});pos=pts[pts.length-1]}}
+ seq.push({from:pos,to:{x:W*.5,y:H*.45},dur:600,p:0},{from:{x:W*.5,y:H*.45},to:{x:W*.5,y:H*.45},dur:2200,p:0,end:1})};
+let si=0,st=0,last=0;
+const demoLoop=t=>{if(!demoOn)return;const dt=last?t-last:16;last=t;if(!seq.length){layout();buildSeq()}
+ let s=seq[si];st+=dt;if(st>=s.dur){st=0;si++;if(si>=seq.length){si=0;text="";setSugs([]);drawText();lastPath=null;buildSeq()}s=seq[si];if(s.end&&si===seq.length-1){}}
+ const f=ease(Math.min(1,st/s.dur));const x=s.from.x+(s.to.x-s.from.x)*f,y=s.from.y+(s.to.y-s.from.y)*f;
+ dPinch+=((s.p?1:0)-dPinch)*.35;upd(x,y,s.p===1);drawHandIcon(dPinch,x/W*.7+.15,y/H*.5+.25);raf=requestAnimationFrame(demoLoop)};
+const startDemo=()=>{stopCam();demoOn=true;$("#demoB").setAttribute("aria-pressed","true");$("#camL").textContent="demo hand";text="";setSugs([]);drawText();si=0;st=0;last=0;seq=[];lastPath=null;cancelAnimationFrame(raf);raf=requestAnimationFrame(demoLoop);msg(mode==="key"?"Demo: point with your index finger, pinch to press a key.":"Demo: pinch, draw through the letters of a word, let go.")};
+const stopDemo=()=>{demoOn=false;cancelAnimationFrame(raf);$("#demoB").setAttribute("aria-pressed","false")};
+const msg=t=>$("#msg").textContent=t;
+
+/* ---------- real camera + hand AI ---------- */
+let human=null,stream=null,camOn=false,sx=null,sy=null,pinchState=false;
+const loadAI=async()=>{if(human)return;const m=await import("https://cdn.jsdelivr.net/npm/@vladmandic/human@3.3.6/dist/human.esm.js");const Hm=m.Human||m.default;
+ const gl=(()=>{try{return !!document.createElement("canvas").getContext("webgl")}catch(e){return false}})();
+ human=new Hm({backend:gl?"webgl":"wasm",modelBasePath:"https://cdn.jsdelivr.net/npm/@vladmandic/human-models@3.0.4/models/",wasmPath:"https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.22.0/dist/",debug:false,
+  face:{enabled:false},body:{enabled:false},object:{enabled:false},gesture:{enabled:false},segmentation:{enabled:false},
+  hand:{enabled:true,maxDetected:2,minConfidence:.4,iouThreshold:.2,skipFrames:2,skipTime:150,landmarks:true,detector:{modelPath:"handtrack.json"},skeleton:{modelPath:"handlandmark-lite.json"}}});
+ try{if(!gl&&human.tf&&human.tf.setWasmPaths)human.tf.setWasmPaths(human.config.wasmPath)}catch(e){}await human.load();await human.warmup()};
+const HB=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const camLoop=async()=>{if(!camOn)return;const v=$("#vid");
+ if(v.readyState>=2){try{const r=await human.detect(v);const hs=(r.hand||[]).filter(x=>x.keypoints&&x.keypoints.length>=21);const sz=x=>Math.hypot(x.keypoints[0][0]-x.keypoints[9][0],x.keypoints[0][1]-x.keypoints[9][1]);const h=hs.sort((a,b)=>sz(b)-sz(a))[0];const vw=v.videoWidth,vh=v.videoHeight;
+  if(hcv.width!==vw){hcv.width=vw;hcv.height=vh}hctx.clearRect(0,0,vw,vh);
+  if(h&&h.keypoints&&h.keypoints.length>=21){const K=h.keypoints;
+   hctx.strokeStyle="#e9edf5";hctx.lineWidth=Math.max(2,vw/220);for(const [a,b] of HB){hctx.beginPath();hctx.moveTo(K[a][0],K[a][1]);hctx.lineTo(K[b][0],K[b][1]);hctx.stroke()}
+   hctx.fillStyle="#3355ff";for(const i of [4,8]){hctx.beginPath();hctx.arc(K[i][0],K[i][1],Math.max(4,vw/120),0,7);hctx.fill()}
+   const size=Math.hypot(K[0][0]-K[9][0],K[0][1]-K[9][1])||1,pd=Math.hypot(K[4][0]-K[8][0],K[4][1]-K[8][1])/size;
+   if(!pinchState&&pd<.3)pinchState=true;else if(pinchState&&pd>.48)pinchState=false;
+   const nx=1-K[8][0]/vw,ny=K[8][1]/vh;
+   const tx=(nx-.18)/.64*W,ty=(ny-.22)/.5*H;const a=pinchState?.35:.5;sx=sx==null?tx:sx+(tx-sx)*a;sy=sy==null?ty:sy+(ty-sy)*a;
+   upd(sx,sy,pinchState);$("#camL").textContent=pinchState?"pinch":"hand found"}
+  else{$("#camL").textContent="show your hand";if(pinchState){pinchState=false;upd(sx||0,sy||0,false)}cur.classList.remove("on")}}catch(e){}}
+ if(!path&&trailFade>0){trailFade=Math.max(0,trailFade-.04);drawTrail()}
+ requestAnimationFrame(camLoop)};
+const stopCam=()=>{camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#camB").textContent="Use my camera"};
+$("#camB").onclick=async()=>{if(camOn){stopCam();startDemo();return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg("The camera can't run inside this preview. Open Air Type from its own link to use your hand.");return}
+ try{stopDemo();msg("Starting camera and hand AI… (first time takes a few seconds)");stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:960},height:{ideal:720}},audio:false});
+  const v=$("#vid");v.srcObject=stream;await v.play();await loadAI();camOn=true;$("#camB").textContent="Stop camera";text="";drawText();layout();
+  msg(mode==="key"?"Point with your index finger. Pinch thumb and finger together to press a key.":"Pinch, draw through the letters of a word in the air, then let go.");camLoop()}
+ catch(e){stopCam();msg(e&&e.name==="NotAllowedError"?"Camera permission was blocked. Allow it in your browser settings, then try again.":"The camera can't run inside this preview. Open Air Type from its own link to use your hand.");startDemo()}};
+$("#demoB").onclick=()=>startDemo();
+$("#clrB").onclick=()=>{text="";lastSwipe=null;setSugs([]);drawText()};
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));text="";lastSwipe=null;lastPath=null;setSugs([]);drawText();if(demoOn)startDemo();else msg(mode==="key"?"Point with your index finger. Pinch to press a key.":"Pinch, draw through the letters, let go.")});
+window.__AT={upd,get text(){return text},keyC,setMode:m=>document.querySelector(`.seg button[data-m=${m}]`).click(),stopDemo,decodeWord:w=>{const id=ideal(w);return decode(id)}};
+drawText();layout();startDemo();
+}
+</script>
+</body>
+</html>
